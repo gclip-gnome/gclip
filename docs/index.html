@@ -69,12 +69,14 @@ p{margin:0 0 14px}
 .window-actions{justify-self:end}
 .topicon{width:38px;height:38px;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:var(--fg);font-size:22px;line-height:1}
 .topicon:hover{background:var(--soft)}
+.topicon.close{background:var(--soft)}
+.topicon.close:hover{filter:brightness(1.12)}
 .topicon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .body{flex:1;min-height:0;display:flex;flex-direction:column;padding:0 12px 12px}
-.tools{display:flex;margin-bottom:10px}
+.tools{display:flex;margin-bottom:18px}
 .search-wrap{position:relative;flex:1;min-width:0}
 .search-icon{position:absolute;left:11px;top:50%;width:19px;height:19px;translate:0 -50%;fill:none;stroke:var(--dim);stroke-width:2;stroke-linecap:round;pointer-events:none}
-.search{width:100%;min-width:0;height:46px;padding:0 14px 0 38px;font-size:16px;border:2px solid #5b789a;border-radius:10px;background:var(--soft)}
+.search{width:100%;min-width:0;height:36px;padding:0 12px 0 36px;font-size:15px;border:2px solid #5b789a;border-radius:9px;background:var(--soft)}
 .search:focus{border-color:var(--blue);outline:0}
 .rows{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;list-style:none;margin:0;padding:0;border-radius:14px;background:var(--card)}
 .row{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
@@ -134,12 +136,13 @@ footer{margin-top:64px;padding-top:22px;border-top:1px solid var(--line);font-si
 }
 @media (min-width:960px){
   .page{padding-bottom:40px}
-  .layout{display:grid;grid-template-columns:minmax(0,1fr) 420px;column-gap:56px;align-items:start}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 460px;column-gap:56px;align-items:start}
   .demo{position:sticky;top:24px;left:auto;grid-column:2;grid-row:1;width:auto;translate:none;transform:none;transition:none;height:min(600px,calc(100vh - 48px));margin-top:26px;border-bottom:1px solid var(--line);border-radius:20px;padding:0;box-shadow:0 22px 60px rgb(0 0 0/.22)}
   main{grid-column:1;grid-row:1;min-width:0}
-  .toolbar{height:52px;padding:2px 8px}
-  .handle{cursor:default;height:48px}
+  .toolbar{height:44px;padding:2px 8px}
+  .handle{cursor:default;height:40px}
   .handle::before{display:none}
+  .hint{display:none}
   .shade{display:none}
   .toast{bottom:24px}
   .snips{grid-template-columns:1fr 1fr}
@@ -226,7 +229,7 @@ footer{margin-top:64px;padding-top:22px;border-top:1px solid var(--line);font-si
     <button class="handle" id="handle" type="button" aria-expanded="false" aria-controls="panel"><b>Clipboard</b></button>
     <div class="window-actions">
       <button class="topicon" id="settings" type="button" aria-label="Settings">⚙</button>
-      <button class="topicon" id="close" type="button" aria-label="Close demo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+      <button class="topicon close" id="close" type="button" aria-label="Close demo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
     </div>
   </div>
   <div class="body" id="panel">
@@ -279,7 +282,7 @@ footer{margin-top:64px;padding-top:22px;border-top:1px solid var(--line);font-si
   let nextId = 0;
   const item = (text, pinned = false, swatch = '', image = '', imageClass = '') => ({id: ++nextId, text, pinned, swatch, image, imageClass});
   let items = [
-    item('gclip screenshot', false, '', 'assets/screenshot.png'),
+    item('gclip website screenshot', false, '', 'assets/demo-faq.png'),
     item('gclip icon', false, '', 'favicon.svg', 'icon'),
     item('https://www.gnome.org'),
     item('Meet at 18:00 by the tram stop'),
