@@ -1,0 +1,26 @@
+# gclip configuration. Changes apply when the window is reopened.
+
+# Shortcut that opens the window. After changing it run:
+#   ~/.local/share/gclip-app/gclip setup-shortcut
+shortcut = "<Super>v"
+
+# Where to keep the history. Empty = ~/.local/share/gclip
+# Note: /tmp is wiped on reboot.
+history_dir = ""
+
+max_items = 500          # pinned entries don't count toward the limit
+max_item_mb = 10         # larger items are skipped
+save_images = true
+
+# What not to save (regular expressions in single quotes)
+# ignore_regex = ['^ghp_[A-Za-z0-9]+$', '(?i)password\s*[:=]']
+ignore_regex = []
+
+width = 460
+height = 600
+preview_lines = 3
+theme = "system"         # system | dark | light
+close_on_select = true
+hide_on_focus_loss = false  # true also hides the window while you drag it
+autostart = true            # start saving the clipboard after login
+tray_icon = true            # icon in the GNOME top bar

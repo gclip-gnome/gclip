@@ -1,0 +1,7 @@
+{
+  "uuid": "gclip@local",
+  "name": "gclip",
+  "description": "Forwards clipboard changes to the local gclip app.",
+  "shell-version": ["46", "47", "48", "49", "50", "51"],
+  "version": 2
+}

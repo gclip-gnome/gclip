@@ -1,0 +1,9 @@
+# build output
+/gclip
+/dist/
+
+# editors and OS
+.vscode/
+.idea/
+*.swp
+.DS_Store

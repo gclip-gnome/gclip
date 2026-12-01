@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>gclip: clipboard history for GNOME</title>
+<meta name="description" content="A small clipboard history for GNOME on Linux. Try it in your browser: copy, search, pin.">
+<meta name="theme-color" content="#f6f5f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1d1d20" media="(prefers-color-scheme: dark)">
+<meta property="og:title" content="gclip: clipboard history for GNOME">
+<meta property="og:description" content="Copy once. Find it later. Try the demo in your browser.">
+<meta property="og:url" content="https://gclip-gnome.github.io/gclip/">
+<meta property="og:image" content="https://gclip-gnome.github.io/gclip/assets/screenshot.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#f6f5f4;--card:#fff;--win:#fafafb;--soft:#ebebee;--fg:#222226;--dim:#5e5c66;--line:#dddce1;--blue:#1c71d8;--link:#1565c0;--hit:#d7e7fa;--shadow:0 2px 10px rgb(0 0 0/.09);--sheet:76px}
+@media (prefers-color-scheme:dark){:root{--bg:#1d1d20;--card:#2e2e33;--win:#262629;--soft:#3a3a40;--fg:#f5f5f6;--dim:#b0afb8;--line:#404047;--link:#8cbcf2;--hit:#2f4a6b;--shadow:0 2px 12px rgb(0 0 0/.35);color-scheme:dark}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 "Adwaita Sans",Inter,Cantarell,system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:clip}
+body.locked{overflow:hidden}
+a{color:var(--link)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.wrap{max-width:1080px;margin:0 auto;padding-inline:max(20px,env(safe-area-inset-left)) max(20px,env(safe-area-inset-right))}
+.page{padding-bottom:calc(var(--sheet) + env(safe-area-inset-bottom) + 24px)}
+
+header{display:flex;align-items:center;justify-content:space-between;padding-top:max(14px,env(safe-area-inset-top));padding-bottom:6px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:21px}
+.logo svg{width:34px;height:34px}
+
+h1{font-size:clamp(42px,12vw,70px);line-height:1.02;letter-spacing:-.035em;margin:26px 0 14px;text-wrap:balance}
+h1 em{font-style:normal;color:var(--blue)}
+h2{font-size:clamp(27px,6vw,36px);line-height:1.15;letter-spacing:-.02em;margin:0 0 18px;text-wrap:balance}
+h3{font-size:18px;margin:0 0 4px}
+p{margin:0 0 14px}
+.lead{color:var(--dim);font-size:18px;max-width:34ch}
+
+.snips{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:22px 0 26px}
+.snip{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-width:0;min-height:94px;text-align:left;padding:13px 14px;border:0;border-radius:18px;background:var(--card);box-shadow:var(--shadow);transition:transform .16s cubic-bezier(.3,1.6,.5,1),background .2s}
+.snip small{font-size:12px;font-weight:800;color:var(--dim)}
+.snip span{font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.snip.code span{font-family:ui-monospace,monospace;font-size:13.5px}
+.snip.wide{grid-column:1/-1;min-height:0}
+.snip i{display:block;height:34px;border-radius:9px}
+.snip:active,.snip.down{transform:scale(.94)}
+.snip.done{background:var(--hit)}
+.snip.done small::after{content:" · saved ✓";color:var(--link)}
+
+.actions{display:flex;flex-direction:column;gap:10px}
+.btn{display:flex;align-items:center;justify-content:center;min-height:54px;padding:0 28px;border-radius:99px;border:0;background:#1c71d8;color:#fff;font-weight:800;text-decoration:none;transition:transform .12s,background .15s}
+.btn:hover{background:#1a65c2}
+.btn:active{transform:scale(.96)}
+.btn.alt{background:var(--soft);color:var(--fg)}
+.meta{font-size:14px;color:var(--dim);margin-top:12px}
+
+/* The demo: a bottom sheet on phones, a window beside the page on wide screens. */
+.demo{position:fixed;z-index:20;left:0;right:0;bottom:0;height:min(78dvh,620px);display:flex;flex-direction:column;background:var(--win);border:1px solid var(--line);border-bottom:0;border-radius:24px 24px 0 0;box-shadow:0 -8px 34px rgb(0 0 0/.22);padding-bottom:env(safe-area-inset-bottom);transform:translateY(calc(100% - var(--sheet) - env(safe-area-inset-bottom)));transition:transform .36s cubic-bezier(.22,1,.36,1)}
+.demo.open{transform:none}
+.demo.drag{transition:none}
+.handle{flex:none;display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px;width:100%;height:var(--sheet);padding:12px 20px 8px;border:0;background:none;text-align:left;touch-action:none;position:relative}
+.handle::before{content:"";position:absolute;top:8px;left:calc(50% - 22px);width:44px;height:5px;border-radius:9px;background:var(--line)}
+.handle b{font-size:16px}
+.handle .last{grid-column:1;font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.count{grid-column:2;grid-row:1/3;min-width:34px;height:34px;padding:0 10px;display:grid;place-items:center;border-radius:99px;background:#1c71d8;color:#fff;font-weight:800;font-size:14px}
+.bump{animation:bump .4s cubic-bezier(.3,1.8,.5,1)}
+@keyframes bump{50%{transform:scale(1.35)}}
+.body{flex:1;min-height:0;display:flex;flex-direction:column;padding:0 12px 12px}
+.tools{display:flex;gap:8px;margin-bottom:10px}
+.search{flex:1;min-width:0;height:46px;padding:0 14px;font-size:16px;border:2px solid transparent;border-radius:12px;background:var(--soft)}
+.search:focus{border-color:var(--blue);outline:0}
+.clear{height:46px;padding:0 14px;border:0;border-radius:12px;background:var(--soft);font-size:14px;font-weight:700}
+.rows{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;list-style:none;margin:0;padding:0;border-radius:14px;background:var(--card)}
+.row{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+.under{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-weight:800;font-size:14px;color:#fff}
+.row.right .under{background:#26a269}
+.row.left .under{background:#c01c28}
+.row.right .under .r,.row.left .under .l,.row:not(.right):not(.left) .under{visibility:hidden}
+.front{position:relative;display:flex;align-items:stretch;background:var(--card);touch-action:pan-y;transition:transform .22s,background .2s}
+.row.drag .front{transition:none}
+.row.fresh .front{animation:fresh .9s}
+@keyframes fresh{0%,35%{background:var(--hit)}}
+.pick{flex:1;min-width:0;min-height:56px;display:flex;align-items:center;gap:10px;padding:8px 14px;border:0;background:none;text-align:left;user-select:none;-webkit-user-select:none}
+.pick span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pick i{flex:none;width:26px;height:26px;border-radius:7px}
+.ico{width:44px;border:0;background:none;color:var(--dim);font-size:18px}
+.ico.on{color:var(--blue)}
+.none{padding:44px 20px;text-align:center;color:var(--dim)}
+.hint{font-size:12.5px;color:var(--dim);text-align:center;margin:9px 0 0}
+.shade{position:fixed;inset:0;z-index:19;background:rgb(0 0 0/.45);border:0;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.toast{position:fixed;z-index:30;left:50%;bottom:calc(var(--sheet) + env(safe-area-inset-bottom) + 12px);translate:-50% 0;display:flex;align-items:center;gap:8px;max-width:calc(100% - 32px);width:max-content;min-height:48px;padding:4px 6px 4px 18px;border-radius:99px;background:#111114;color:#fff;font-size:14px;font-weight:700;box-shadow:0 8px 24px rgb(0 0 0/.35);animation:up .25s cubic-bezier(.3,1.5,.5,1)}
+.toast span{padding-right:12px}
+.toast button{min-height:40px;padding:0 16px;border:0;border-radius:99px;background:#3a3a42;color:#fff;font-weight:800}
+@keyframes up{from{opacity:0;transform:translateY(14px)}}
+.ghost{position:fixed;z-index:40;pointer-events:none;margin:0;border-radius:18px;background:#1c71d8;opacity:.85}
+
+section.block{padding-top:64px}
+.cards{display:grid;gap:12px}
+.card{background:var(--card);border-radius:20px;padding:20px;box-shadow:var(--shadow);min-width:0}
+.card p{color:var(--dim);margin:0}
+.keys{display:flex;gap:12px;margin:6px 0 12px}
+.key{min-height:64px;padding:0 26px;border:1px solid var(--line);border-bottom:7px solid var(--line);border-radius:16px;background:var(--card);font:800 21px ui-monospace,monospace;transition:transform .08s,border-width .08s}
+.keys.press .key{transform:translateY(4px);border-bottom-width:3px;background:var(--hit)}
+ol{list-style:none;counter-reset:s;margin:0 0 16px;padding:0;display:grid;gap:10px}
+ol li{counter-increment:s;display:flex;align-items:center;gap:14px;background:var(--card);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow)}
+ol li::before{content:counter(s);flex:none;width:32px;height:32px;display:grid;place-items:center;border-radius:99px;background:#1c71d8;color:#fff;font-weight:800;font-size:15px}
+code{font-family:ui-monospace,monospace;font-size:.9em;overflow-wrap:anywhere}
+.cmd{display:flex;align-items:center;gap:10px;background:#18181b;color:#f5f5f6;border-radius:16px;padding:8px 8px 8px 16px}
+.cmd code{flex:1;min-width:0;font-size:13px}
+.cmd button{min-height:44px;padding:0 16px;border:0;border-radius:11px;background:#37373e;color:#fff;font-weight:800}
+details{background:var(--card);border-radius:16px;box-shadow:var(--shadow);margin-bottom:10px}
+summary{min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;font-weight:800;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:24px;color:var(--dim);transition:rotate .2s}
+details[open] summary::after{rotate:45deg}
+details p{padding:0 18px 16px;margin:0;color:var(--dim)}
+footer{margin-top:64px;padding-top:22px;border-top:1px solid var(--line);font-size:14px;color:var(--dim)}
+
+@media (min-width:600px){
+  .snips{grid-template-columns:repeat(3,1fr)}
+  .actions{flex-direction:row;flex-wrap:wrap}
+  .cards{grid-template-columns:1fr 1fr}
+  .demo{left:50%;right:auto;width:520px;translate:-50% 0}
+}
+@media (min-width:960px){
+  .page{padding-bottom:40px}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 420px;column-gap:56px;align-items:start}
+  .demo{position:sticky;top:24px;left:auto;grid-column:2;grid-row:1;width:auto;translate:none;transform:none;transition:none;height:min(600px,calc(100vh - 48px));margin-top:26px;border-bottom:1px solid var(--line);border-radius:20px;padding:0;box-shadow:0 22px 60px rgb(0 0 0/.22)}
+  main{grid-column:1;grid-row:1;min-width:0}
+  .handle{cursor:default;height:62px;padding-top:10px}
+  .handle::before,.handle .last{display:none}
+  .handle b{grid-row:1/3}
+  .shade{display:none}
+  .toast{bottom:24px}
+  .snips{grid-template-columns:1fr 1fr}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap page">
+<header>
+  <div class="logo">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="10" width="36" height="46" rx="7" fill="#1c71d8"/><rect x="23" y="5" width="18" height="12" rx="4" fill="#78aeed"/><path d="M23 29h18M23 38h18M23 47h10" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
+    gclip
+  </div>
+</header>
+
+<div class="layout">
+<main>
+  <h1>Go on, <em>copy</em> something.</h1>
+  <p class="lead">Tap a card and watch it land in your history. This is gclip, a small clipboard for GNOME.</p>
+
+  <div class="snips">
+    <button type="button" class="snip code" data-text="sudo pacman -Syu"><small>Command</small><span>sudo pacman -Syu</span></button>
+    <button type="button" class="snip" data-text="https://www.gnome.org"><small>Link</small><span>www.gnome.org</span></button>
+    <button type="button" class="snip code" data-text="#ff7800"><small>Color</small><i style="background:#ff7800"></i><span>#ff7800</span></button>
+    <button type="button" class="snip" data-text="Image: sunset.png" data-swatch="linear-gradient(135deg,#3584e4,#9141ac 55%,#ff7800)"><small>Image</small><i style="background:linear-gradient(135deg,#3584e4,#9141ac 55%,#ff7800)"></i><span>sunset.png</span></button>
+    <button type="button" class="snip wide" data-text="Meet at 18:00 by the tram stop"><small>Text</small><span>Meet at 18:00 by the tram stop</span></button>
+  </div>
+
+  <div class="actions">
+    <a class="btn" href="https://github.com/gclip-gnome/gclip/releases/latest">Download gclip 1.2</a>
+    <button class="btn alt" id="share" type="button">Send to my computer</button>
+  </div>
+  <p class="meta">Linux x86_64 · GNOME 46 or newer. The demo stays on this page and does not read your clipboard.</p>
+
+  <section class="block">
+    <h2>Two keys away</h2>
+    <div class="keys" id="keys"><button class="key" type="button">Super</button><button class="key" type="button">V</button></div>
+    <p class="meta">Tap them to open the demo. In the app: <b>Enter</b> copies, <b>Ctrl P</b> pins, <b>Esc</b> closes.</p>
+  </section>
+
+  <section class="block">
+    <h2>Small, and enough</h2>
+    <div class="cards">
+      <div class="card"><h3>Text and images</h3><p>Plain text and PNG images are saved as you copy them.</p></div>
+      <div class="card"><h3>Search</h3><p>Start typing and the list narrows down.</p></div>
+      <div class="card"><h3>Pins</h3><p>Pinned entries stay on top until you remove them.</p></div>
+      <div class="card"><h3>Survives reboots</h3><p>500 entries by default, with no time limit.</p></div>
+      <div class="card"><h3>Top bar icon</h3><p>Open the clipboard or settings from the GNOME panel.</p></div>
+      <div class="card"><h3>Looks at home</h3><p>GTK 4 and libadwaita, in light or dark.</p></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2>Install in three steps</h2>
+    <ol>
+      <li>Extract the zip.</li>
+      <li><span>Double-click the <code>gclip</code> file.</span></li>
+      <li>Log out and log back in.</li>
+    </ol>
+    <p class="meta">Needs GTK 4 and libadwaita 1.4 or newer. To remove gclip:</p>
+    <div class="cmd"><code>~/.local/share/gclip-app/gclip uninstall</code><button type="button" id="copycmd">Copy</button></div>
+  </section>
+
+  <section class="block">
+    <h2>Questions</h2>
+    <details><summary>Where is my history?</summary><p>On your computer, in <code>~/.local/share/gclip/</code>. gclip does not send it anywhere.</p></details>
+    <details><summary>Is it encrypted?</summary><p>No. Only your user can read the files, but they are plain. Use <code>ignore_regex</code> in the config for text that should never be saved.</p></details>
+    <details><summary>What about passwords?</summary><p>Entries a password manager marks as secret are skipped. Not every app marks them.</p></details>
+    <details><summary>Why is there a GNOME extension?</summary><p>GNOME does not let an ordinary app watch the clipboard in the background. The small extension does that and adds the top bar icon.</p></details>
+  </section>
+
+  <footer>
+    <p>gclip 1.2 is an early release. Parts of it were written with help from an AI assistant, so if something looks off, please <a href="https://github.com/gclip-gnome/gclip/issues">open an issue</a>.</p>
+    <p>Not affiliated with the GNOME Project.</p>
+  </footer>
+</main>
+
+<aside class="demo" id="demo" aria-label="gclip demo">
+  <button class="handle" id="handle" type="button" aria-expanded="false" aria-controls="panel">
+    <b>Clipboard demo</b><span class="last" id="last"></span><span class="count" id="count"></span>
+  </button>
+  <div class="body" id="panel">
+    <div class="tools">
+      <input class="search" id="search" type="search" placeholder="Search…" aria-label="Search the demo history" autocomplete="off" enterkeyhint="search">
+      <button class="clear" id="clear" type="button">Clear</button>
+    </div>
+    <ul class="rows" id="rows"></ul>
+    <p class="hint">Swipe right to pin, left to remove</p>
+  </div>
+</aside>
+</div>
+</div>
+<button class="shade" id="shade" type="button" aria-label="Close the demo" hidden></button>
+<div class="toast" id="toast" hidden><span></span><button type="button" hidden>Undo</button></div>
+<p class="sr" id="live" role="status" aria-live="polite"></p>
+
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const demo = $('demo'), handle = $('handle'), panel = $('panel'), rows = $('rows'), search = $('search');
+  const wide = matchMedia('(min-width: 960px)');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+  // ---------- haptics ----------
+  // Short vibrations on touch screens, in browsers that have the Vibration API.
+  const canBuzz = 'vibrate' in navigator && matchMedia('(pointer: coarse)').matches;
+  const PATTERNS = {tap: 12, pin: [10, 40, 18], remove: 30, open: 8, undo: [8, 30, 8]};
+  const buzz = kind => { if (canBuzz) navigator.vibrate(PATTERNS[kind]); };
+
+  // ---------- messages ----------
+  const toast = $('toast');
+  let toastTimer;
+  function say(message, undo) {
+    clearTimeout(toastTimer);
+    const button = toast.querySelector('button');
+    toast.querySelector('span').textContent = message;
+    $('live').textContent = message;
+    button.hidden = !undo;
+    button.onclick = undo ? () => { toast.hidden = true; undo(); buzz('undo'); } : null;
+    toast.hidden = true;
+    void toast.offsetWidth; // restart the entrance animation
+    toast.hidden = false;
+    toastTimer = setTimeout(() => { toast.hidden = true; }, undo ? 5000 : 2000);
+  }
+
+  // ---------- history ----------
+  let nextId = 0;
+  const item = (text, pinned = false, swatch = '') => ({id: ++nextId, text, pinned, swatch});
+  let items = [item('#3584e4', true, '#3584e4'), item('git commit -m "first release"')];
+  const make = (tag, cls, text = '') => Object.assign(document.createElement(tag), {className: cls, textContent: text});
+  const button = (cls, text, label) => {
+    const b = make('button', cls, text);
+    b.type = 'button';
+    if (label) b.setAttribute('aria-label', label);
+    return b;
+  };
+
+  function draw(freshId) {
+    const q = search.value.toLowerCase();
+    const shown = items.filter(i => i.text.toLowerCase().includes(q)).sort((a, b) => b.pinned - a.pinned);
+    rows.replaceChildren(...shown.map(i => makeRow(i, i.id === freshId)));
+    if (!shown.length) rows.append(make('li', 'none', q ? 'No results' : 'Empty. Tap a card to copy it.'));
+    $('count').textContent = items.length;
+    $('last').textContent = items.length ? 'Last: ' + items[0].text : 'Nothing copied yet';
+  }
+
+  function add(text, swatch) {
+    const old = items.find(i => i.text === text);
+    const next = old || item(text, false, swatch);
+    items = [next, ...items.filter(i => i !== next)];
+    draw(next.id);
+  }
+
+  function pin(i) {
+    i.pinned = !i.pinned;
+    draw(i.id);
+    buzz('pin');
+    say(i.pinned ? 'Pinned' : 'Unpinned');
+  }
+
+  function remove(i) {
+    const at = items.indexOf(i);
+    items.splice(at, 1);
+    draw();
+    buzz('remove');
+    say('Removed', () => { items.splice(at, 0, i); draw(i.id); });
+  }
+
+  function makeRow(i, fresh) {
+    const row = make('li', 'row' + (fresh ? ' fresh' : ''));
+    const under = make('div', 'under');
+    under.setAttribute('aria-hidden', 'true');
+    under.append(make('span', 'l', i.pinned ? 'Unpin' : '★ Pin'), make('span', 'r', 'Remove'));
+    const front = make('div', 'front');
+    const pick = button('pick');
+    if (i.swatch) {
+      const s = make('i', '');
+      s.style.background = i.swatch;
+      pick.append(s);
+    }
+    pick.append(make('span', '', i.text));
+    const star = button('ico' + (i.pinned ? ' on' : ''), i.pinned ? '★' : '☆', i.pinned ? 'Unpin' : 'Pin');
+    const x = button('ico', '✕', 'Remove');
+    front.append(pick, star, x);
+    row.append(under, front);
+    star.onclick = () => pin(i);
+    x.onclick = () => remove(i);
+
+    // Swipe: horizontal moves belong to the row, vertical ones scroll the list.
+    let startX = null, startY = 0, dx = 0, swiping = false, swiped = false, armed = false;
+    const reset = () => {
+      startX = null; dx = 0; swiping = false; armed = false;
+      row.classList.remove('drag', 'left', 'right');
+      front.style.transform = '';
+    };
+    front.addEventListener('pointerdown', e => {
+      swiped = false;
+      if (e.pointerType !== 'mouse' && !e.target.closest('.ico')) { startX = e.clientX; startY = e.clientY; }
+    });
+    front.addEventListener('pointermove', e => {
+      if (startX === null) return;
+      dx = e.clientX - startX;
+      if (!swiping) {
+        if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(e.clientY - startY)) return;
+        swiping = swiped = true;
+        front.setPointerCapture(e.pointerId);
+        row.classList.add('drag');
+      }
+      front.style.transform = `translateX(${Math.max(-140, Math.min(140, dx))}px)`;
+      row.classList.toggle('right', dx > 0);
+      row.classList.toggle('left', dx < 0);
+      const past = Math.abs(dx) > 80;
+      if (past && !armed) buzz('tap'); // a tick when letting go will act
+      armed = past;
+    });
+    front.addEventListener('pointerup', () => {
+      const action = swiping && armed ? (dx > 0 ? pin : remove) : null;
+      reset();
+      if (action) action(i);
+    });
+    front.addEventListener('pointercancel', reset);
+
+    pick.onclick = () => {
+      if (swiped) return;
+      add(i.text);
+      buzz('tap');
+      say('Copied in the demo');
+    };
+    return row;
+  }
+
+  // ---------- bottom sheet ----------
+  let open = false;
+  function setOpen(state) {
+    open = state && !wide.matches;
+    demo.classList.toggle('open', open);
+    demo.style.transform = '';
+    handle.setAttribute('aria-expanded', open);
+    handle.tabIndex = wide.matches ? -1 : 0;
+    panel.inert = !open && !wide.matches; // hidden controls must not take focus
+    $('shade').hidden = !open;
+    for (const part of document.querySelectorAll('header, main')) part.inert = open;
+    document.body.classList.toggle('locked', open);
+    if (!open) search.blur();
+  }
+
+  let dragFrom = null, dragged = false;
+  handle.addEventListener('pointerdown', e => {
+    dragged = false;
+    if (wide.matches) return;
+    dragFrom = {y: e.clientY, top: demo.getBoundingClientRect().top};
+    handle.setPointerCapture(e.pointerId);
+  });
+  handle.addEventListener('pointermove', e => {
+    if (!dragFrom) return;
+    const dy = e.clientY - dragFrom.y;
+    if (!dragged && Math.abs(dy) < 6) return;
+    dragged = true;
+    demo.classList.add('drag');
+    const lowest = demo.offsetHeight - handle.offsetHeight;
+    const openTop = innerHeight - demo.offsetHeight;
+    const offset = Math.max(0, Math.min(lowest, dragFrom.top + dy - openTop));
+    demo.style.transform = `translateY(${offset}px)`;
+  });
+  const endDrag = e => {
+    if (!dragFrom) return;
+    const dy = e.clientY - dragFrom.y;
+    dragFrom = null;
+    demo.classList.remove('drag');
+    if (dragged) {
+      const next = Math.abs(dy) > 60 ? dy < 0 : open;
+      if (next !== open) buzz('open');
+      setOpen(next);
+    }
+  };
+  handle.addEventListener('pointerup', endDrag);
+  handle.addEventListener('pointercancel', endDrag);
+  handle.onclick = () => { if (!dragged && !wide.matches) { setOpen(!open); buzz('open'); } dragged = false; };
+  $('shade').onclick = () => setOpen(false);
+  wide.addEventListener('change', () => setOpen(false));
+  addEventListener('keydown', e => { if (e.key === 'Escape' && open) { setOpen(false); handle.focus(); } });
+
+  // ---------- page controls ----------
+  function fly(from) {
+    if (calm.matches || !from.animate) return;
+    const a = from.getBoundingClientRect(), b = $('count').getBoundingClientRect();
+    const ghost = make('div', 'ghost');
+    Object.assign(ghost.style, {left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', height: a.height + 'px'});
+    document.body.append(ghost);
+    const move = `translate(${b.left + b.width / 2 - a.left - a.width / 2}px, ${b.top + b.height / 2 - a.top - a.height / 2}px) scale(.08)`;
+    ghost.animate([{transform: 'none', opacity: .75}, {transform: move, opacity: .2}],
+      {duration: 480, easing: 'cubic-bezier(.5,0,.2,1)'}).finished.finally(() => {
+      ghost.remove();
+      const c = $('count');
+      c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump');
+    });
+  }
+
+  for (const card of document.querySelectorAll('.snip')) {
+    let timer;
+    card.onclick = () => {
+      search.value = '';
+      add(card.dataset.text, card.dataset.swatch || (card.dataset.text.startsWith('#') ? card.dataset.text : ''));
+      buzz('tap');
+      fly(card);
+      card.classList.add('done');
+      clearTimeout(timer);
+      timer = setTimeout(() => card.classList.remove('done'), 1400);
+      say('Saved to history');
+    };
+  }
+
+  search.oninput = () => draw();
+  $('clear').onclick = () => {
+    const before = items.slice();
+    items = items.filter(i => i.pinned);
+    if (items.length === before.length) return say('Nothing to clear');
+    draw();
+    buzz('remove');
+    say('Cleared. Pins stayed', () => {
+      items = [...before, ...items.filter(i => !before.includes(i))];
+      draw();
+    });
+  };
+
+  const keys = $('keys');
+  let keyTimer;
+  function pressKeys() {
+    keys.classList.add('press');
+    buzz('open');
+    clearTimeout(keyTimer);
+    keyTimer = setTimeout(() => {
+      keys.classList.remove('press');
+      if (wide.matches) search.focus({preventScroll: true});
+      else { setOpen(true); handle.focus({preventScroll: true}); }
+    }, 140);
+  }
+  for (const k of keys.children) k.onclick = pressKeys;
+
+  async function copy(text, done) {
+    try { await navigator.clipboard.writeText(text); buzz('tap'); say(done); }
+    catch { say('Could not copy. Select the text instead'); }
+  }
+  $('copycmd').onclick = () => copy('~/.local/share/gclip-app/gclip uninstall', 'Command copied');
+  $('share').onclick = async () => {
+    const url = location.href.split('#')[0];
+    buzz('tap');
+    if (!navigator.share) return copy(url, 'Link copied');
+    try { await navigator.share({title: 'gclip', text: 'Clipboard history for GNOME', url}); }
+    catch (e) { if (e.name !== 'AbortError') copy(url, 'Link copied'); }
+  };
+
+  draw();
+  setOpen(false);
+})();
+</script>
+</body>
+</html>
