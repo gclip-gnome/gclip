@@ -83,12 +83,15 @@ p{margin:0 0 14px}
 .row.left .under{background:#c01c28}
 .row.right .under .r,.row.left .under .l,.row:not(.right):not(.left) .under{visibility:hidden}
 .front{position:relative;display:flex;align-items:stretch;background:var(--card);touch-action:pan-y;transition:transform .22s,background .2s}
+.row.selected .front{background:var(--hit)}
 .row.drag .front{transition:none}
 .row.fresh .front{animation:fresh .9s}
 @keyframes fresh{0%,35%{background:var(--hit)}}
 .pick{flex:1;min-width:0;min-height:64px;display:flex;align-items:center;gap:10px;padding:10px 14px;border:0;background:none;text-align:left;user-select:none;-webkit-user-select:none}
 .pick span{white-space:normal;overflow-wrap:anywhere}
 .pick i{flex:none;width:26px;height:26px;border-radius:7px}
+.preview{flex:none;width:auto;height:100px;max-width:165px;object-fit:contain;object-position:left center;border-radius:2px}
+.preview.icon{width:54px;height:52px;object-fit:contain;background:#1d1d20}
 .ico{width:42px;flex:none;display:grid;place-items:center;border:0;background:none;color:var(--dim);font-size:21px}
 .ico svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .ico.on{color:var(--blue)}
@@ -274,14 +277,15 @@ footer{margin-top:64px;padding-top:22px;border-top:1px solid var(--line);font-si
 
   // ---------- history ----------
   let nextId = 0;
-  const item = (text, pinned = false, swatch = '') => ({id: ++nextId, text, pinned, swatch});
+  const item = (text, pinned = false, swatch = '', image = '', imageClass = '') => ({id: ++nextId, text, pinned, swatch, image, imageClass});
   let items = [
-    item('#3584e4', true, '#3584e4'),
-    item('sudo pacman -Syu'),
+    item('gclip screenshot', false, '', 'assets/screenshot.png'),
+    item('gclip icon', false, '', 'favicon.svg', 'icon'),
     item('https://www.gnome.org'),
-    item('Meeting moved to Thursday, 10:00'),
-    item('git commit -m "first release"')
+    item('Meet at 18:00 by the tram stop'),
+    item('sudo pacman -Syu')
   ];
+  let selectedId = items[0].id;
   const make = (tag, cls, text = '') => Object.assign(document.createElement(tag), {className: cls, textContent: text});
   const button = (cls, text, label) => {
     const b = make('button', cls, text);
@@ -293,14 +297,19 @@ footer{margin-top:64px;padding-top:22px;border-top:1px solid var(--line);font-si
   function draw(freshId) {
     const q = search.value.toLowerCase();
     const shown = items.filter(i => i.text.toLowerCase().includes(q)).sort((a, b) => b.pinned - a.pinned);
-    rows.replaceChildren(...shown.map(i => makeRow(i, i.id === freshId)));
+    rows.replaceChildren(...shown.map(i => {
+      const row = makeRow(i, i.id === freshId);
+      row.classList.toggle('selected', i.id === selectedId);
+      return row;
+    }));
     if (!shown.length) rows.append(make('li', 'none', q ? 'No results' : 'Empty. Tap a card to copy it.'));
   }
 
-  function add(text, swatch) {
+  function add(text, swatch, image, imageClass) {
     const old = items.find(i => i.text === text);
-    const next = old || item(text, false, swatch);
+    const next = old || item(text, false, swatch, image, imageClass);
     items = [next, ...items.filter(i => i !== next)];
+    selectedId = next.id;
     draw(next.id);
   }
 
@@ -314,6 +323,7 @@ footer{margin-top:64px;padding-top:22px;border-top:1px solid var(--line);font-si
   function remove(i) {
     const at = items.indexOf(i);
     items.splice(at, 1);
+    if (selectedId === i.id) selectedId = items.length ? items[Math.min(at, items.length - 1)].id : 0;
     draw();
     buzz('remove');
     say('Removed', () => { items.splice(at, 0, i); draw(i.id); });
@@ -325,13 +335,18 @@ footer{margin-top:64px;padding-top:22px;border-top:1px solid var(--line);font-si
     under.setAttribute('aria-hidden', 'true');
     under.append(make('span', 'l', i.pinned ? 'Unpin' : '★ Pin'), make('span', 'r', 'Remove'));
     const front = make('div', 'front');
-    const pick = button('pick');
-    if (i.swatch) {
+    const pick = button('pick', '', i.image ? 'Copy image' : '');
+    if (i.image) {
+      const img = make('img', 'preview' + (i.imageClass ? ' ' + i.imageClass : ''));
+      img.src = i.image;
+      img.alt = '';
+      pick.append(img);
+    } else if (i.swatch) {
       const s = make('i', '');
       s.style.background = i.swatch;
       pick.append(s);
     }
-    pick.append(make('span', '', i.text));
+    if (!i.image) pick.append(make('span', '', i.text));
     const star = button('ico' + (i.pinned ? ' on' : ''), i.pinned ? '★' : '☆', i.pinned ? 'Unpin' : 'Pin');
     const x = button('ico', '', 'Remove');
     x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';
@@ -453,6 +468,7 @@ footer{margin-top:64px;padding-top:22px;border-top:1px solid var(--line);font-si
     const before = items.slice();
     items = items.filter(i => i.pinned);
     if (items.length === before.length) return say('Nothing to clear');
+    if (!items.some(i => i.id === selectedId)) selectedId = items.length ? items[0].id : 0;
     draw();
     buzz('remove');
     say('Cleared. Pins stayed', () => {
