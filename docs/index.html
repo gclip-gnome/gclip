@@ -89,7 +89,8 @@ p{margin:0 0 14px}
 .pick{flex:1;min-width:0;min-height:64px;display:flex;align-items:center;gap:10px;padding:10px 14px;border:0;background:none;text-align:left;user-select:none;-webkit-user-select:none}
 .pick span{white-space:normal;overflow-wrap:anywhere}
 .pick i{flex:none;width:26px;height:26px;border-radius:7px}
-.ico{width:42px;flex:none;border:0;background:none;color:var(--dim);font-size:21px}
+.ico{width:42px;flex:none;display:grid;place-items:center;border:0;background:none;color:var(--dim);font-size:21px}
+.ico svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .ico.on{color:var(--blue)}
 .none{padding:44px 20px;text-align:center;color:var(--dim)}
 .hint{font-size:12.5px;color:var(--dim);text-align:center;margin:9px 0 0}
@@ -117,7 +118,7 @@ code{font-family:ui-monospace,monospace;font-size:.9em;overflow-wrap:anywhere}
 details{background:var(--card);border-radius:16px;box-shadow:var(--shadow);margin-bottom:10px}
 summary{min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;font-weight:800;cursor:pointer;list-style:none}
 summary::-webkit-details-marker{display:none}
-summary::after{content:"+";font-size:24px;color:var(--dim);transition:rotate .2s}
+summary::after{content:"";flex:none;width:18px;height:18px;color:var(--dim);background:linear-gradient(currentColor,currentColor) center/2px 14px no-repeat,linear-gradient(currentColor,currentColor) center/14px 2px no-repeat;transition:rotate .2s}
 details[open] summary::after{rotate:45deg}
 details p{padding:0 18px 16px;margin:0;color:var(--dim)}
 footer{margin-top:64px;padding-top:22px;border-top:1px solid var(--line);font-size:14px;color:var(--dim)}
@@ -222,7 +223,7 @@ footer{margin-top:64px;padding-top:22px;border-top:1px solid var(--line);font-si
     <button class="handle" id="handle" type="button" aria-expanded="false" aria-controls="panel"><b>Clipboard</b></button>
     <div class="window-actions">
       <button class="topicon" id="settings" type="button" aria-label="Settings">⚙</button>
-      <button class="topicon" id="close" type="button" aria-label="Close demo">×</button>
+      <button class="topicon" id="close" type="button" aria-label="Close demo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
     </div>
   </div>
   <div class="body" id="panel">
@@ -332,7 +333,8 @@ footer{margin-top:64px;padding-top:22px;border-top:1px solid var(--line);font-si
     }
     pick.append(make('span', '', i.text));
     const star = button('ico' + (i.pinned ? ' on' : ''), i.pinned ? '★' : '☆', i.pinned ? 'Unpin' : 'Pin');
-    const x = button('ico', '✕', 'Remove');
+    const x = button('ico', '', 'Remove');
+    x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';
     front.append(pick, star, x);
     row.append(under, front);
     star.onclick = () => pin(i);
